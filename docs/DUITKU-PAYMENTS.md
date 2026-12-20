@@ -207,6 +207,35 @@ checkout uses DUITKU_ENV. Startup rejects missing enabled credentials, unsafe UR
 mixed identical merchant codes, bad callback path and unreasonable limits.
 Production callback/return URLs require HTTPS; no secrets in URLs.
 
+### Payment setup review after frontend production release (2026-12-20)
+
+The frontend release did not change checkout endpoints, entitlement rules or
+backend runtime. The local gateway still uses HMAC-SHA256 for the create request
+header, callback verification and status request, matching the current
+[Duitku POP reference](https://docs.duitku.com/pop/id/). The focused local
+gateway suite passed 12/12 tests. This proves source behavior, not merchant
+configuration or a delivered callback.
+
+Before an operator changes hosted settings, compare the active Duitku project
+and backend environment without copying values into chat or Git:
+
+1. Confirm the selected sandbox/production project, merchant code and API key
+   are a matching pair. Keep both environments available for existing orders.
+2. Confirm the production notification URL is the HTTPS backend POST callback
+   above and the production return URL is
+   `https://kartunamadigital.id/app/billing/result/`. The browser return does
+   not activate a subscription.
+3. Verify the hosted backend runtime revision, callback reachability and
+   signature mode before altering `DUITKU_ENABLED`, `DUITKU_ENV` or
+   `PAYMENT_CHECKOUT_ENABLED`. Do not reset currently active flags from an
+   example file or an older onboarding note.
+4. Use a separately authorized sandbox or production test to confirm provider
+   callback, independent status verification, payment ledger and resulting
+   entitlement. A public GET health check cannot certify those steps.
+
+No merchant dashboard, hosted secret, live payment or callback was inspected or
+changed in this review.
+
 Migration 013 adds provider environment, merchant snapshot, neutral reference/URL,
 invoice state and cooldown; a unique provider/environment/reference index.
 Existing gateway/Snap columns and financial rows are untouched; no assumed backfill.

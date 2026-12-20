@@ -2,29 +2,37 @@
 
 Updated: 2026-12-20. Earlier chronological evidence is archived.
 
-## Frontend staging coordination (2026-12-20)
+## Frontend production coordination (2026-12-20)
 
-The owner confirmed readiness to stage the frontend release. The frontend
-candidate is being prepared on `codex/staging-candidate`; its exact pushed HEAD
-SHA and Preview deployment must be recorded. The backend runtime source for
-contract review is `ce53f53`. This frontend release uses the existing API and
-does not require a backend release or migration. Backend documentation is being
-prepared in a separate `codex/staging-candidate` branch.
+The owner authorized the frontend candidate for production. Frontend runtime
+revision `bebfc92b15d828253a35ddfae27810692459ea33` was pushed to GitHub
+`main`; Vercel reported completed deployment `7DUURSVNucP1fbWDNShmX7L4sA8i`.
+Public routes and direct/proxied API health passed. Backend `main` first
+received the documentation commit
+`6400853c2bd4f0f3fa0d4a08463191bc15328b08` and then this Markdown-only
+payment setup review. Use `git rev-parse HEAD` for the latest documentation
+commit. Backend runtime source is unchanged from `ce53f53`; hosted backend SHA
+is unverified. No backend release or migration was required for the frontend
+source promotion.
 
 Local API health on port 3000 and through the frontend proxy on port 8080
 returned HTTP 200. The four backend documentation tests passed on Node 26.13.0.
 That CLI version identifies the documentation test runner. The API runtime
 and the hosted Passenger, CLI and cron versions are separate evidence.
-For Preview, record the effective API origin and use the agreed environment
-for authenticated acceptance. See [integration](docs/FRONTEND-INTEGRATION.md#frontend-staging)
-and the frontend `STATUS.md` for the candidate and Preview evidence.
+Authenticated frontend acceptance, effective browser API origin, gateway callback,
+real mail and payment outcomes remain unverified in this promotion. See
+[integration](docs/FRONTEND-INTEGRATION.md#frontend-staging) and the frontend
+`STATUS.md` for release evidence. A read-only payment setup review found the
+gateway source uses Duitku's current HMAC-SHA256 create, callback and status
+signatures; 12 local gateway tests passed. Hosted merchant settings and callback
+delivery have not been inspected or changed.
 
 
 ## Source and evidence
 
 | Evidence class | Observation |
 | --- | --- |
-| LOCAL SOURCE | main ce53f53 at documentation audit start; local origin/main tracking matches; no remote fetch performed |
+| LOCAL SOURCE | Runtime parent `ce53f53`; documentation release began at `6400853` and includes this follow-up on `main` |
 | OWNER-REPORTED | ce53f53 deployed, migrations 014/015 and preflight cutover completed; health, login, dashboard and old public cards normal |
 | OWNER-REPORTED | Confirmed Starter recovery worked; real Duitku production Starter→Basic payment succeeded |
 | HISTORICAL LOCAL QA | Last identity entry: 262 total, 261 passed, 0 failed, 1 gated DB suite skipped; focused 35/35; isolated DB compatibility 22/22; details in history |
