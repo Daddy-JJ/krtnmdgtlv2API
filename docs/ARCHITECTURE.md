@@ -5,8 +5,8 @@ Updated: 2026-09-21
 ## Runtime
 
 The active backend is a Node.js process using Express 5 and strict TypeScript.
-Supported LTS ranges are `>=22.18 <23 || >=24.21 <25`; production runs
-Node.js `24.21.0`. `src/server.ts` assembles adapters and domain services;
+Supported LTS ranges are `>=22.18 <23 || >=24.21 <25`; actual deployed runtime
+is dated evidence in [HOSTING](HOSTING.md), not an architecture invariant. `src/server.ts` assembles adapters and domain services;
 `src/app.ts` owns the `/api/v1` prefix, exact credentialed CORS, security
 headers, request logging, JSON parsing, 404 handling, and the common safe error
 envelope.

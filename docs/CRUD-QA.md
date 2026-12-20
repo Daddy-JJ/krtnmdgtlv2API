@@ -1,16 +1,20 @@
 # CRUD, Schema, Collection, dan Dummy Seed QA
 
+Operational runbook, NOT approval: generators write files and access DB; seed and
+DB suites mutate/recreate their targets. Never run them for Markdown-only QA.
+
 Dokumen ini menjelaskan kontrak CRUD administratif antara database MySQL,
 backend Express, alat uji API, dan frontend. Seluruh perintah dijalankan dari
 `C:\xampp\htdocs\krtnmdgtlv2API`.
 
 ## Cakupan
 
-Database saat ini memiliki 47 tabel aplikasi. Semua tabel tersebut terdaftar
-sebagai resource administratif read-only. Mutasi memakai endpoint workflow
+The generated baseline has 47 allowlisted administrative read-only resources,
+not 47 total database tables. Actual resource coverage comes from
+src/modules/admin-data/resources/admin-data-resources.ts and generated-contract tests. Mutasi memakai endpoint workflow
 domain/Super Admin khusus, bukan penulisan tabel generik. Tabel
-`schema_migrations` adalah metadata internal milik
-migration runner sehingga sengaja tidak diekspos sebagai REST API.
+INTERNAL_DATABASE_TABLES excludes schema_migrations, card_email_identities and
+card_email_legacy_holds. These internal tables must not be exposed as REST resources.
 
 Resource generic menggunakan endpoint berikut:
 
@@ -29,8 +33,8 @@ tidak dikembalikan dan tidak dapat dipakai sebagai filter, pencarian atau sort.
 
 - `krtnmdgtlv2.sql` dan `database/schema-reference.sql` harus identik.
 - `collection.json` dan `docs/collection.json` harus identik.
-- Daftar tabel aplikasi pada schema harus sama persis dengan allowlist resource
-  backend dan folder request pada collection.
+- Collection resources match the allowlist after INTERNAL_DATABASE_TABLES are
+  excluded; schema can include private tables that are never administrative resources.
 
 Jangan edit keempat file generated tersebut secara manual. Setelah migration
 atau kontrak CRUD berubah, jalankan:
@@ -39,8 +43,8 @@ atau kontrak CRUD berubah, jalankan:
 npm run contracts:generate
 ```
 
-Generator berhenti dengan error bila ada tabel aplikasi yang belum memiliki
-resource administratif atau resource yang tidak ada di database.
+Generator checks resource/schema parity after the explicit internal-table exclusion.
+Do not expose private identity tables to make a parity check pass.
 
 ## QA otomatis
 
@@ -58,7 +62,7 @@ Perintah tersebut:
 3. menguji allowlist, metode CRUD/read-only policy, authorization, CSRF, dan sinkronisasi file;
 4. menjalankan integration preflight terhadap database lokal;
 5. membuat ulang database `_test`, menjalankan migration dan seed dua kali;
-6. memastikan seluruh 47 tabel aplikasi berisi data.
+6. verifies fixture coverage for the allowlisted administrative resources.
 
 `npm run test:db` bersifat destruktif hanya terhadap database `_test`. Guard
 runner akan menolak nama database test yang sama dengan database utama atau
@@ -76,7 +80,7 @@ Seeder menjalankan canonical seed terlebih dahulu, lalu
 `database/development-seeds/902-all-tables-dummy.sql`. Data memakai identifier
 tetap dan operasi upsert sehingga command aman dijalankan berulang kali. Script
 menolak environment selain `local` atau `testing`, lalu memastikan tidak ada
-tabel aplikasi yang kosong.
+allowlisted administrative resource table yang kosong.
 
 Seeder ini mengubah database development. Backup dahulu bila database lokal
 sudah berisi data manual yang penting.
@@ -91,7 +95,7 @@ sudah berisi data manual yang penting.
 6. Jalankan folder resource: List dan Get. Untuk mutasi gunakan folder endpoint domain yang sesuai.
 
 Nama folder `Administrative Data CRUD` dipertahankan untuk kompatibilitas import,
-tetapi isinya sekarang hanya request read-only untuk seluruh 47 tabel.
+tetapi isinya hanya request read-only untuk resource allowlist, bukan semua tabel DB.
 
 ## Kriteria lulus integrasi frontend
 

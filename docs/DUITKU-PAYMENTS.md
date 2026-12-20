@@ -1,7 +1,10 @@
 # Duitku POP payment transition — backend audit and frontend handover
 
-Updated: 2026-10-02. Authority: ADR-008 and its retirement follow-up ADR-009.
-Scope: this backend repository only. Production checkout is NOT authorized.
+Active contract reviewed for documentation consolidation: 2026-10-21.
+Authority: ADR-008/009 provider direction and ADR-010 sandbox restrictions.
+Scope: backend. Current activation/UAT evidence is in [STATUS](../STATUS.md),
+including later owner-reported production payment success. Defaults and old pause
+notes are not current hosting settings; this document grants no operational approval.
 
 ## Shared-database sandbox (2026-10-03)
 
@@ -24,33 +27,19 @@ paid_at in the period. Sandbox, unknown and retired providers are excluded from
 revenue; not net accounting. subscriptionsByTier includes dummy activity.
 User-detail payments add provider/environment. No new migration required.
 
-## Audit: facts, assumptions and unknowns
+## Provider and pricing boundaries
 
-Verified source findings before implementation:
+Existing gateway/service/repository and subscription system are reused.
+Server prices: Starter→Basic IDR 55,000; Starter→Pro IDR 97,000;
+Basic→Pro IDR 55,000; term 365 days, no same-tier checkout.
+PAYMENT_PROVIDER accepts only duitku. Old provider SDK/config/webhook are removed.
+Historical financial rows/provider labels remain intact; retired-provider
+reconciliation returns 410 PAYMENT_PROVIDER_RETIRED without a new network request
+or automatic replacement order. No history cleanup is implied by documentation.
 
-- Existing gateway port/service/repository and subscription activation were reused.
-- Old checkout returned Snap token; create persisted provider midtrans and Snap URL.
-- Create exceptions marked failed, despite ambiguous provider outcomes.
-- Existing Midtrans webhook, history, reconcile, annual periods and refund attribution exist.
-- Checkout and reconcile use session/CSRF; ownership comes from authenticated user.
-- Prices are fixed business upgrade fees: Starter→Basic 55,000, Starter→Pro 97,000,
-  Basic→Pro 55,000 IDR. Term 365 days. No same-tier checkout; no change to these rules.
-- Generic admin data is read-only; payment redirect/reference are now masked there.
-- Read-only local schema inventory matched canonical payment/subscription tables.
-  Local inventory contained one dummy paid payment. This is NOT production evidence.
-
-Not verified: production payment counts/providers/environments, historical Midtrans
-pending/refundable orders, provider credentials/account version, live Duitku redirect
-shape, network latency/callback retry spacing, live frontend compatibility.
-Frontend checkout disabled is a handover report, not independently audited here.
-No production DB access, migration, transaction, real email, commit or push occurred.
-
-The migration selects a provider, not a new billing or subscription system.
-PAYMENT_PROVIDER accepts only duitku. All old-provider adapter/SDK/types/config
-and webhook code have been removed following the owner's explicit instruction.
-Checkout uses reserveCheckout/attachInvoice only. Historical financial rows and
-provider labels are preserved; reconcile for a retired provider returns HTTP 410
-PAYMENT_PROVIDER_RETIRED with no external request or automatic replacement order.
+The [original adoption audit](history/2026-10-21-duitku-payments-before-consolidation.md)
+preserves pre-implementation assumptions, inventories and historical QA.
+It is not a current unknowns checklist or authorization to repeat migration 013.
 
 ## Official reference and security interpretation
 
@@ -60,7 +49,7 @@ Read on 2026-10-01:
 [POP](https://docs.duitku.com/pop/id/),
 [API](https://docs.duitku.com/api/id/).
 
-Current documentation specifies HMAC-SHA256, lowercase hex, key=merchant API key:
+The official documentation reviewed on that date specifies HMAC-SHA256, lowercase hex, key=merchant API key:
 
 | Endpoint | Signed input | Encoding / endpoint-specific codes |
 | --- | --- | --- |
@@ -284,7 +273,8 @@ fixtures; that does NOT prove an automatic Duitku refund API integration.
    not a new order. No provider messages/key/signature in UX/logging.
 10. Deploy backend-compatible/disabled (after approved additive migration), then
     frontend-compatible, then sandbox browser/UAT and only then owner activation.
-    Frontend repository was not touched. Keep current checkout off.
+    The original implementation did not touch frontend. That historical pause does not
+instruct disabling a later approved production deployment; consult current STATUS.
 
 | Environment | Allowed checkout hostname/path |
 | --- | --- |
@@ -296,7 +286,12 @@ other query keys rejected. Actual sandbox URLs must pass this check before activ
 No previous-provider SDK, adapter, webhook, configuration or checkout fallback remains.
 Frontend APIs remain own API origin, not these payment hosts.
 
-## QA, operational gaps and release gates
+## QA and release evidence boundaries
+
+Dated results below describe the original rollout, not current production status.
+Use ../STATUS.md for later reports. Repeating external UAT requires new approval.
+
+## Historical rollout QA
 
 Mock gateway tests and isolated MariaDB tests cover signatures/invalid/missing fields,
 merchant/order/amount/reference/provider mismatch, bounded form callbacks, ownership,
@@ -344,3 +339,41 @@ whole collection against production. Provider credentials belong only in server 
   tests/Unit/duitku-gateway.test.ts, payment-service/payment-http/provider-retirement,
   admin-data-resource/postman-coverage tests; new dependency-regression.test.ts;
   qa/postman API collection and both environments.
+
+## Safe diagnostics
+
+Event payment.gateway-request-failed uses JSON logger stderr / Passenger logs.
+Only provider, environment, operation, category, http_status, duration_ms logged.
+Categories: timeout, dns, tls, connection, transport, http_error,
+response_too_large, empty_body, body_read, invalid_json. No raw exceptions,
+messages, bodies, headers, secrets, signatures, orders, references, URLs or PII.
+Client remains 503 PAYMENT_GATEWAY_UNAVAILABLE. Schema errors remain 502.
+No change to ownership, cooldown, historical routing, locking or entitlement.
+HTTP 404 is not proof of cancellation. Preserve pending when evidence is absent.
+
+Correlate timestamp/environment/operation with request.failed; no adapter request
+ID, so concurrent requests cannot be conclusively linked. Deploy and one owner
+reconcile require separate approval. Never delete history or rotate intent keys
+to bypass a conflict. No live root-cause verification is implied by these diagnostic rules.
+
+
+## Refund policy and limits
+
+Verified full refunds are terminal; duplicate delivery cannot reapply the refund
+and late settlement cannot reactivate it. A refundable latest term restores its
+previous end date if earlier paid time remains. Other active subscriptions take
+precedence over reactivating a superseded one. Card themes are preserved when
+eligible; otherwise select an active theme in the effective tier.
+
+Historical payments missing source-period attribution or refunds for a non-latest
+term become `refund_pending_review`; the linked subscription is suspended and
+card tier follows remaining active subscriptions (otherwise Starter). Operations
+must reconcile these manually against gateway evidence; do not fabricate period
+history. An orphan payment without a subscription link cannot identify an
+entitlement to revoke and must be investigated.
+
+Partial refunds retain the paid term and log `payment.partial-refund-pending-review`.
+Automatic partial-period proration is not defined. Existing delivered CV work,
+downloaded files and past benefits cannot be undone by changing tier; no files or
+historical ledger rows are deleted. ADR-009 removes the previous provider runtime;
+tests use normalized refund evidence, not an automatic provider refund API.

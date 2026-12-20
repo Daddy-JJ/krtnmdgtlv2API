@@ -166,3 +166,26 @@ memenuhi kebutuhan. Saat skala bertambah:
 Perubahan backend dianggap selesai bila typecheck dan test lulus, migration
 status bersih, collection sesuai, tidak ada secret ter-track, dokumentasi tetap
 benar, dan smoke test health/API berhasil dari origin frontend yang diizinkan.
+
+## Dependency policy
+
+Exact versions are in package.json and integrity-locked in package-lock.json.
+Use the reviewed lockfile with npm ci; do not run unreviewed audit fix --force.
+Audit results are dated evidence, not a permanent vulnerability-free claim.
+Version changes are runtime/dependency work and require their own scoped task.
+
+Responsibilities: Express routing; Helmet headers; mysql2 prepared DB access;
+Zod boundary/environment validation; Nodemailer SMTP; native asynchronous crypto.scrypt
+password hashing with tested concurrency/parameters; qrcode rendering; multer
+bounded multipart; sharp actual image validation/re-encoding. TypeScript/types
+support strict checks; jsqr/pngjs decode generated QR output in tests.
+Duitku uses native fetch behind PaymentGatewayPort, not an SDK or parallel
+subscription system. Retired-provider dependencies must not be restored from history.
+
+## Documentation-only checks
+
+With existing dependencies: node --test tests/Unit/source-of-truth.test.ts,
+then npm.cmd run typecheck if needed. Check Markdown links/anchors and Git diff.
+Do not run generators, DB suites, migrations/seeds, workers or live HTTP mutating
+flows for documentation work. No source/test change is permitted to hide a
+documentation-test failure. Record evidence in STATUS and the documentation QA report.

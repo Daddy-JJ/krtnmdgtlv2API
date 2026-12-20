@@ -1,5 +1,10 @@
 # One email, one card; instant anonymous publication
 
+Current rollout status is in [STATUS](../STATUS.md): owner reports ce53f53 and
+migration 014/015 live. The dated pre-cutover inventory and local tests below remain
+historical evidence, not instructions to repeat deployment or infer current DB state.
+No backfill, review, rollback or cleanup is authorized by this document alone.
+
 Decision ADR-012, 2026-10-17. Backend only, aligns with frontend FE-D-046.
 
 ## Authority and behavior

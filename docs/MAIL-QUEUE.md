@@ -63,18 +63,20 @@ is needed for this internal behavior change.
 
 ## Hosting rollout (operator action; not run during implementation)
 
-The latest user-provided panel screenshot identifies Node 22.23.2. Use the
-activation command shown in the current cPanel application, not an old Node 24
-example. Application root remains
+Read [HOSTING](HOSTING.md) for dated runtime evidence and the unresolved Node
+package/preflight discrepancy. Use the activation command shown in the actual
+current cPanel application, not a copied Node 22/24 example. Application root remains
 `/home/karj9582/repositories/krtnmdgtlv2API-clean`.
 
-1. Deploy frontend cooldown separately using the handoff below.
+1. Verify frontend cooldown compatibility from its current consumer contract;
+   do not repeat the completed historical implementation handoff below.
 2. Temporarily pause the existing mail cron and ensure any old invocation has
    finished. Old worker versions do not acquire the new lock. Do not run mixed
    versions against the same database.
 3. Deploy the approved backend revision through the normal reviewed workflow.
    No new dependency, migration, seed, or secret is required.
-4. Restore exactly one six-minute mail cron. Current Node 22 command:
+4. Restore exactly one six-minute mail cron only in the approved rollout.
+   Historical Node 22 example (adapt only after runtime verification):
 
 ```bash
 /bin/bash -lc 'source /home/karj9582/nodevenv/repositories/krtnmdgtlv2API-clean/22/bin/activate && cd /home/karj9582/repositories/krtnmdgtlv2API-clean && npm run mail:work' >> /home/karj9582/api-mail-worker.log 2>&1
@@ -108,39 +110,15 @@ Do not automatically delete or requeue these historical rows. Decide any cleanup
 separately with a backup and explicit approval. Keep log files outside document
 roots and configure retention/rotation with the host.
 
-## Frontend agent handoff
+## Frontend integration ownership
 
-```text
-Implement a reset-password request cooldown in the frontend repository only.
-Audit and reuse the existing API client and forgot-password handler; do not
-introduce another fetch client, modify backend, or send real emails during QA.
-
-1. POST /api/v1/auth/forgot-password retains its existing request and generic
-   HTTP 200 response. Do not infer whether an email/account exists.
-2. Guard against double-submit with an in-flight flag and disable the submit
-   button while the request is running. Use one handler for click and Enter.
-3. After HTTP 200, disable resubmit for 360 seconds, even if the email changes.
-   Use an absolute deadline (Date.now), not decrement-only setInterval logic.
-4. Persist only the deadline in sessionStorage (no email, password, reset token,
-   request body, or API response). Restore it after reload; validate the stored
-   value and tolerate unavailable storage. This is a UX guard, not server security
-   or cross-tab rate limiting.
-5. Display: 'Jika alamat email terdaftar, instruksi reset akan dikirim. Pengiriman
-   dapat memerlukan sekitar 6 menit atau lebih. Periksa Inbox dan Spam.'
-   Show remaining time and do not claim 'email terkirim' based on HTTP 200.
-6. HTTP 422: show safe field errors and do not start a new cooldown. HTTP 429:
-   honor a valid Retry-After if supplied; otherwise use 360 seconds. Do not assume
-   that header is present. Network/timeout/5xx: do not auto-retry; explain that
-   processing status is uncertain and use a 60-second retry delay. Never shorten
-   an already-active longer cooldown.
-7. Use textContent/safe rendering, accessible status updates, and clean up timers.
-   Do not announce every second through a live region. Keep reset fragment support
-   and existing auth/CSRF behavior unchanged.
-8. Add mocked tests for double click/Enter, 200 known/unknown identical behavior,
-   countdown expiry, reload, background-tab elapsed time, storage failure, 422,
-   429 with/without Retry-After, and ambiguous network/5xx failures. No real SMTP.
-9. Report changed files and QA. Do not commit or push until explicitly requested.
-```
+The previous implementation prompt is preserved in
+[mail history](history/2026-10-21-mail-queue-before-consolidation.md).
+The frontend docs/03-API-CONSUMER-CONTRACT.md owns its current forgot-password UX.
+HTTP 200 queues/accepts work, not guaranteed delivery; no emailSent/queued/jobId
+polling contract is introduced. Preserve frontend cooldown and no POST auto-retry.
+Backend worker locking/deduplication does not replace frontend double-submit guards.
+Current rollout evidence belongs to ../STATUS.md.
 
 ## Verification scope
 

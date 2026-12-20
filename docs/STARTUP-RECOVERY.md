@@ -12,7 +12,7 @@ Backend       : http://127.0.0.1:3000
 API base      : http://127.0.0.1:3000/api/v1
 Database      : 127.0.0.1:3306 / krtnmdgtlv2
 Node local    : >=22.18 <23 atau >=24.21 <25
-Node hosting  : 24.21.0 (server sierra)
+Node hosting  : verify effective CLI/Passenger/cron versions; see HOSTING.md
 ```
 
 ## Pemeriksaan awal read-only
@@ -123,7 +123,9 @@ refresh session, ganti CSRF lama dengan token baru.
 
 Periksa secara berurutan:
 
-1. Runtime hosting benar-benar Node 24.21.x dalam range package.
+1. Verifikasi versi efektif CLI/Passenger/cron. HOSTING.md membedakan package
+   support, runtime preflight Node 24, dan bukti panel Node 22 yang belum diselaraskan.
+   Jangan mengganti runtime atau mengubah preflight tanpa keputusan terpisah.
 2. Startup file adalah `app.js` atau adapter panel yang sesuai.
 3. Working directory berisi project lengkap dan `.env` berada di root.
 4. Dependency production terpasang.

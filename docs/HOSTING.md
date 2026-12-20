@@ -1,82 +1,69 @@
-# Production Hosting Baseline
+# Hosting runbook and dated evidence
 
-Dokumen ini mencatat baseline production setelah migrasi shared hosting pada
-19 September 2026. Domain, URL API, application root, startup file, dan susunan
-folder hosting tidak berubah.
+Updated: 2026-10-21. This runbook does not authorize deployment, runtime changes,
+migration or restart. Current release evidence is in [STATUS](../STATUS.md).
 
-## Identitas hosting
+## Stable location (owner-provided baseline)
 
-| Item | Nilai |
+| Item | Recorded value |
 | --- | --- |
-| Hosting package | `nimbus_plus` |
-| Server name | `sierra` |
-| cPanel | `138.0 (build 7)` |
-| Apache | `2.4.68` |
-| Database | `11.4.13-MariaDB-cll-lve-log` |
-| Architecture | `x86_64` |
-| Operating system | Linux |
-| Kernel | `6.12.0-211.49.1.el10_2.x86_64` |
-| Shared IP | `202.155.137.45` |
-| Sendmail | `/usr/sbin/sendmail` |
-| Perl | `/usr/bin/perl` / `5.40.2` |
-| Python | `3.12.14` |
-| Node.js | `24.21.0` |
+| Server name | sierra |
+| Package | nimbus_plus |
+| API domain | https://api.kartunamadigital.id |
+| Application root | /home/karj9582/repositories/krtnmdgtlv2API-clean |
+| Startup file | app.js (CommonJS Passenger bridge to src/server.ts) |
 
-Shared IP adalah inventaris infrastruktur, bukan nilai konfigurasi aplikasi.
-DNS dan domain tetap menjadi authority untuk koneksi publik.
+Hosting is a deployment copy, not a development source. Frontend remains a separate
+Vercel application. Never move business logic into the startup bridge.
 
-## Konfigurasi Node.js production
+## Runtime evidence is not a single timeless value
 
-```text
-Application mode         : Production
-Application URL          : https://api.kartunamadigital.id
-Application root         : /home/karj9582/repositories/krtnmdgtlv2API-clean
-Application startup file : app.js
-Node.js runtime          : 24.21.0
-```
+| Kind / as-of evidence | Value | Meaning |
+| --- | --- | --- |
+| Source package.json, checked 2026-10-21 | >=22.18 <23 OR >=24.21 <25 | Supported package engines, not deployed runtime |
+| Original 2026-09-19 hosting baseline | Node.js 24.21.0 | Historical baseline, not current verification |
+| Later panel evidence recorded in 2026-10-18 STATUS | Node.js 22.23.3; MariaDB 11.4.13 | Owner screenshot, not agent CLI/Passenger/cron proof |
+| Existing hosting:preflight source | ONLY Node.js >=24.21 <25 | Stricter than package.json; rejects Node 22 |
+| Current hosting CLI/Passenger/cron | NOT VERIFIED in this task | Requires read-only operator verification |
 
-Perintah aktivasi environment yang ditampilkan cPanel:
+Do not claim Node 22 passed the existing hosting preflight. Do not change runtime
+or loosen preflight in a documentation task. Resolve this mismatch under a separately
+approved backend task after checking effective versions for CLI, application and cron.
+Old Node 24 activation commands must not be pasted into a Node 22 environment or
+vice versa. Obtain the activation command from the current application panel.
 
-```bash
-source /home/karj9582/nodevenv/repositories/krtnmdgtlv2API-clean/24/bin/activate
-cd /home/karj9582/repositories/krtnmdgtlv2API-clean
-```
+Original IP/DNS/panel details and Node 24 command are preserved in
+[historical hosting](history/2026-10-21-hosting-before-consolidation.md).
+DNS and domains remain connection authority; a copied IP is not app configuration.
 
-`app.js` adalah CommonJS bridge untuk LiteSpeed/Passenger. Source aplikasi
-tetap berada di `src/server.ts`; jangan memindahkan business logic ke adapter.
+## Authorized release procedure
 
-## Deployment dan restart
+1. Obtain task-local release approval; identify exact source commit and target.
+2. Check clean hosting branch/HEAD against the approved remote revision.
+3. Use cPanel Git Update from Remote, not ad-hoc editing on hosting.
+4. Install from reviewed lockfile if dependencies changed.
+5. Inspect migration status read-only; migration/cutover requires separate target,
+   backup and approval. Do not rerun 014/015 because old docs said NOT live.
+6. Restart through Setup Node.js App only when approved.
+7. Verify health and separately scoped authenticated workflows; record exact commit,
+   environment and evidence without secret values.
 
-Repository hosting adalah salinan deployment, bukan source of truth. Alur aman:
+Deploy HEAD Commit requires .cpanel.yml; the recorded setup runs directly from the
+application root. Do not introduce a deployment-copy workflow or overwrite .env,
+JWT keys, storage/uploads without a separately reviewed design.
 
-1. Commit dan push hanya dari project canonical lokal.
-2. Jalankan **Update from Remote** pada cPanel Git Version Control.
-3. Pastikan branch `main` bersih dan HEAD sesuai GitHub.
-4. Jalankan install dependency hanya jika `package-lock.json` berubah.
-5. Jalankan migration status secara read-only sebelum migration baru.
-6. Restart aplikasi dari cPanel Setup Node.js App.
-7. Verifikasi `GET https://api.kartunamadigital.id/api/v1/health`.
+## Preflight and incident coordination
 
-Fitur **Deploy HEAD Commit** milik cPanel membutuhkan `.cpanel.yml`. Project ini
-saat ini berjalan langsung dari application root repository, sehingga workflow
-kanonis adalah **Update from Remote + Restart App**. Jangan menambahkan
-`.cpanel.yml` tanpa target deployment yang terpisah dan review perlindungan
-untuk `.env`, JWT key, storage, serta upload user.
+After selecting the actual panel environment, read node -v and npm -v.
+hosting:preflight checks runtime, key readability, writable storage, HTTPS,
+secure cookies and configuration presence without showing values. Its current
+Node-24 restriction must be reported rather than bypassed. Database status checks
+and diagnostics require the intended approved target.
 
-## Preflight
+[Startup recovery](STARTUP-RECOVERY.md) owns bootloops.
+[Mail queue](MAIL-QUEUE.md) owns worker locking/cron and real-send gates.
+[Payments](DUITKU-PAYMENTS.md) owns activation/callback/return and rollback of new
+orders without breaking existing invoice processing.
+[Security](../SECURITY.md) owns scanner, proxy trust and coordinated client changes.
 
-Setelah environment Node.js diaktifkan:
-
-```bash
-node -v
-npm -v
-npm run hosting:preflight
-node --unhandled-rejections=warn scripts/migrate.ts status
-```
-
-`hosting:preflight` mengharuskan runtime production Node.js `>=24.21 <25`, key
-JWT terbaca, storage writable, HTTPS dan secure cookie aktif, serta konfigurasi
-database/HMAC tersedia tanpa menampilkan nilainya.
-
-Jangan menyalin `.env`, password database, SMTP credential, JWT private key,
-token, cookie, atau dump data production ke Git.
+Never copy .env, passwords, merchant keys, JWT private keys, cookies or dumps into Git.

@@ -1,5 +1,12 @@
 # Starter creation and email access
 
+Scope: email delivery and management-token exchange. Identity/claim authority is
+[CARD-EMAIL-IDENTITY](CARD-EMAIL-IDENTITY.md); explicit recovery is
+[STARTER-RECOVERY](STARTER-RECOVERY.md). Management credential alone cannot edit.
+Duplicate create returns STARTER_EMAIL_ALREADY_EXISTS (not account EMAIL_ALREADY_EXISTS).
+Unknown legacy signup/claim identity can return CARD_EMAIL_IDENTITY_REVIEW_REQUIRED;
+retain support, not cookie reset or automatic create/claim/resend.
+
 Local backend: `C:\xampp\htdocs\krtnmdgtlv2API`, API port 3000.
 Frontend: `C:\xampp\htdocs\krtnmddgtlv2FE-SOT`, port 8080.
 
@@ -55,7 +62,8 @@ Token rotation also invalidates the original creation browser's management
 cookie; continue claiming the card in the browser that opened the email.
 Claiming or updating the card revokes/rotates the credential and invalidates its
 old email link. Existing cards created before this implementation are not
-automatically emailed. A resend/recovery workflow is not provided by this change.
+automatically emailed. No automatic resend is provided. Explicit verified-account recovery is documented
+separately in STARTER-RECOVERY.md; its existence does not resend old management email.
 
 Local public `/{slug}` must serve frontend `public-card/index.html` while
 preserving the requested pathname and letter case. A PHP static server can

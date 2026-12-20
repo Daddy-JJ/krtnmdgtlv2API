@@ -71,13 +71,18 @@ audit tersanitasi.
 Aksi intervensi yang tersedia:
 
 - `CONNECT_MATCHING_VERIFIED_ACCOUNT`: hanya menghubungkan kartu yang belum
-  mempunyai pemilik ke akun aktif dan terverifikasi dengan email yang sama;
+  mempunyai pemilik ke akun aktif terverifikasi dengan email yang cocok dengan
+  immutable registration identity, bukan contact.email; unknown identity returns
+  CARD_EMAIL_IDENTITY_REVIEW_REQUIRED and needs controlled support review;
 - `RELEASE_CARD`: melepaskan pemilik saat ini untuk recovery relasi yang salah.
 
 Kedua aksi membutuhkan `users.manage`, CSRF, recent authentication,
 `confirm: true`, alasan, transaction, dan audit. Connect ditolak jika akun
 target sudah memiliki kartu aktif. Token Starter direvoke ketika kartu berhasil
 dihubungkan.
+
+Releasing ownership does not reopen registration/alias email reservations or
+remove legacy holds. Never use these operations as an automatic duplicate cleanup.
 
 ## Dashboard, Reports, System, dan Security
 
@@ -108,3 +113,11 @@ Perubahan ini tidak memerlukan migration: tabel `user_feedback`, kolom `status`,
 permission `data.read`/`data.manage`, dan audit table sudah tersedia. Collection
 Postman generated memuat endpoint operasional dan tidak lagi menawarkan generic
 mutation untuk `user_feedback`.
+
+## Payment report interpretation
+
+paymentTotals groups provider/environment/currency/status. productionRevenue alone
+represents gross currently-paid Duitku production revenue by currency, not profit
+or net accounting. Sandbox, unknown and retired providers do not contribute to it.
+Amounts may be numeric strings; never sum different currencies. Operational tier
+counts can include dummy accounts. See DUITKU-PAYMENTS.md for the contract.

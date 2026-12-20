@@ -1,5 +1,37 @@
 # Backend Decision Log
 
+## Active decision routing
+
+Old entries retain their date and original scope; they are not current deployment
+evidence or permission for new operations. Current state lives in ../STATUS.md.
+
+| Concern | Active decision / partial supersession |
+| --- | --- |
+| Runtime / QR / slug | ADR-001/002/003; package support is separate from actual hosting |
+| Starter creation and editing | ADR-005 account boundary; ADR-011 explicit recovery; ADR-012 immutable identity supersedes mutable-contact matching |
+| WhatsApp | ADR-006 all tiers supersedes the WhatsApp portion of ADR-004 |
+| Security / generic admin | ADR-007; generic read-only, domain workflows preserved |
+| Payment provider | ADR-008/009 supersede the Midtrans portion of ADR-005, not account boundaries |
+| Shared sandbox | ADR-010; backend allowlist, no database/benefit isolation |
+| Documentation | ADR-013; no runtime or product change |
+
+## ADR-013 — Documentation consolidation and evidence boundaries (2026-10-21)
+
+Owner approved staged Markdown cleanup across the frontend and backend repositories.
+No source/config/test changes, database access/mutations, real mail/payment,
+commit/push/deploy or hosting changes are part of this approval.
+
+AGENTS + AI_CONTEXT + STATUS route a new agent through the single SOT-MANIFEST.
+Root governance and domain docs are canonical. Dated history preserves prior QA,
+decisions and prompts with provenance, but never becomes a second active SOT.
+Keep original ADR IDs and annotate partial supersession. Record source/local QA,
+owner-reported hosting and independently verified production evidence separately.
+Later owner-reported ce53f53 deployment/payment success updates reported status,
+not historical QA claims. No migration replay or recurring approval is inferred.
+
+The observed Node package/preflight/panel mismatch remains an explicit unresolved
+operations issue; this task does not alter preflight or switch production runtime.
+
 ## ADR-012: One registration email per card, instant anonymous Starter (2026-10-17)
 
 Owner-approved implementation, NOT approval for existing-data migration/cleanup.

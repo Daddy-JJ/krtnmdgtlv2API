@@ -1,5 +1,39 @@
 # Frontend Integration
 
+## Contract navigation and handover
+
+Backend owns server validation, authorization and persisted state. Frontend owns
+the consumer/service/UI mapping in its docs/03-API-CONSUMER-CONTRACT.md.
+For a handover record both commits, changed endpoint/body/error/auth, matching
+consumer/test, migration/deployment dependency and QA evidence. Never infer live
+compatibility from source alone.
+
+| Module | Detailed owner / schema |
+| --- | --- |
+| Identity | [CARD-EMAIL-IDENTITY](CARD-EMAIL-IDENTITY.md), [OpenAPI](STARTER-EMAIL-IDENTITY.openapi.json) |
+| Recovery | [STARTER-RECOVERY](STARTER-RECOVERY.md), [OpenAPI](STARTER-RECOVERY.openapi.json) |
+| Payment | [DUITKU-PAYMENTS](DUITKU-PAYMENTS.md), [OpenAPI](PAYMENTS.openapi.yaml) |
+| Templates and mail | [EMAIL-TEMPLATES](EMAIL-TEMPLATES.md), [MAIL-QUEUE](MAIL-QUEUE.md) |
+| Security and permissions | [SECURITY](../SECURITY.md), [ROLES](ROLES.md), [SUPER-ADMIN](SUPER-ADMIN.md) |
+
+These schemas are module-level, not an entire-API specification.
+Current rollout evidence lives in [STATUS](../STATUS.md).
+
+## Frontend staging
+
+The Dompet Digital release includes the landing preview, public pages, member
+and staff workflows, and email-only customer support. Use the existing API
+contract in backend revision `ce53f53` as the local reference. The release
+introduces no API, role, database or payment capability change. The frontend
+candidate SHA and Preview evidence belong in the frontend `STATUS.md`.
+
+Confirm the actual Preview API origin. With the frontend's same-origin proxy,
+requests to `/api/v1` use the upstream configured in the Vercel Preview
+environment. Direct browser calls need the exact frontend origin to be allowed
+for credentialed CORS. Record a health check, then validate approved account
+workflows against the intended API. If that API shares production data, use the
+agreed test account and scope before any mutation, OTP or payment test.
+
 ## One registration email per card (2026-10-17)
 
 See CARD-EMAIL-IDENTITY.md / STARTER-EMAIL-IDENTITY.openapi.json (ADR-012, FE-D-046).
@@ -16,7 +50,8 @@ Legacy email holds also return the exact duplicate 409 on create. Unrelated fres
 emails still publish instantly; existing owned legacy cards remain editable by
 their active verified owners. Candidate discovery includes proven identities only;
 an empty list does not prove that no legacy card exists. Preserve a support CTA.
-Migration/backfill and deployment require separate approvals; local is not live.
+Current rollout evidence is in ../STATUS.md, including owner-reported ce53f53
+and migration 014/015 deployment. Do not repeat cutover/backfill from this contract.
 
 ## Starter verified-email recovery (2026-10-04)
 
@@ -39,7 +74,8 @@ See DUITKU-PAYMENTS.md for shared-database limitations.
 Use [Duitku POP handover](DUITKU-PAYMENTS.md) and [payment OpenAPI](PAYMENTS.openapi.yaml).
 New checkout needs a UUID Idempotency-Key, supports HTTP 202, and returns a neutral
 redirectUrl/provider contract, not snapToken. Read authenticated capabilities;
-backend checkout remains disabled until owner-approved sandbox/UAT and activation.
+backend default disabled is a safe default, not a claim about hosting. Read actual
+account-scoped capabilities; current owner-reported activation/UAT is in STATUS.
 Frontend price, browser resultCode and provider reference are never payment evidence.
 Retired historical providers return 410 PAYMENT_PROVIDER_RETIRED on reconcile:
 show manual support review, never create a replacement order automatically.
@@ -52,15 +88,22 @@ API base URL    : http://127.0.0.1:3000/api/v1
 Health endpoint : http://127.0.0.1:3000/api/v1/health
 ```
 
-Jangan mengirim request API ke port `8080`; port tersebut dilayani frontend.
-HTML 404 dari port `8080` berarti request tidak pernah mencapai Express.
+Port 8080 is the frontend. A configured same-origin frontend proxy may legitimately
+forward /api/v1 to Express on port 3000. An HTML 404 requires inspecting effective
+routing; port 8080 alone does not prove a configuration error.
 
 Frontend kanonis bukan Vite. Konfigurasi berada di
-`config/runtime-config.js` dan `config/app-config.js`; fallback development
-untuk `localhost` dan `127.0.0.1` harus menuju
-`http://127.0.0.1:3000/api/v1`. Hindari base URL berulang di setiap halaman.
+`config/runtime-config.js` dan `config/app-config.js`; configured development base
+for `localhost` and `127.0.0.1` can be
+`http://127.0.0.1:3000/api/v1`; uninjected frontend placeholders fall back to /api/v1. Hindari base URL berulang di setiap halaman.
 
-## Fetch client minimum
+## Fetch client minimum (illustrative contract, not a second frontend client)
+
+Existing frontend services/api-client.js owns transport. Reuse it; the minimal
+example below omits production timeout, CSRF/recovery and error details and must
+not replace it. The frontend consumer contract documents actual retry boundaries.
+
+## Transport example
 
 Backend memakai cookie untuk access dan refresh token. Semua request session
 dari frontend harus memakai `credentials: 'include'`.
@@ -287,7 +330,7 @@ Referensi request:
 
 Password-reset queue changes retain the existing generic HTTP 200 response.
 Frontend must implement the separate 360-second UX cooldown; see the copyable
-[frontend handoff and error behavior](MAIL-QUEUE.md#frontend-agent-handoff).
+[frontend handoff and error behavior](MAIL-QUEUE.md#frontend-integration-ownership).
 SMTP acceptance or inbox delivery cannot be inferred from the forgot-password
 response. Admin reset retry may return existing 409 `MAIL_RETRY_NOT_ALLOWED` when
 another reset is pending or the recipient is no longer eligible.

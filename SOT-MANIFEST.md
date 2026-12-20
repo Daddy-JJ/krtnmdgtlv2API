@@ -1,56 +1,57 @@
 # Backend SOT Manifest
 
-2026-10-17: one registration email per card; anonymous Starter remains instantly published.
-docs/CARD-EMAIL-IDENTITY.md and ADR-012 own identity/claim and migration 014 gates.
-Migration 015 adds per-email legacy holds, not identity backfill; source finalized
-locally only. docs/CARD-EMAIL-IDENTITY.md owns the hosting cutover and review runbook.
+Updated: 2026-12-20. Scope: backend only; frontend is a separate repository.
 
-Gateway diagnostics, 2026-10-09: docs/DUITKU-DIAGNOSTICS.md describes safe
-transport logging; no financial behavior change or deployment authorization.
+## Authority and conflict resolution
 
-Starter recovery by verified email: ADR-011, 2026-10-04;
-docs/STARTER-RECOVERY.md owns the additive confirmed-recovery API contract.
+Accepted decisions define policy; domain documents express the active contract.
+Code, validators, migrations and tests prove implementation, not authorization to
+change policy. STATUS records evidence, not business rules. If they disagree,
+record the mismatch and obtain a decision before changing runtime.
+Root governance and the domain documents below are canonical. Historical snapshots
+are non-authoritative; ADR-013 explains consolidation and preservation.
 
-Updated: 2026-10-02
-Shared-database sandbox restriction: 2026-10-03, ADR-010.
-
-## Scope and authority
-
-This repository is the only active application backend for
-KartuNamaDigital.id. Authority order:
-
-1. `docs/DECISION-LOG.md` for accepted architecture and product decisions.
-2. `README.md` and `docs/ARCHITECTURE.md` for runtime boundaries.
-3. Domain services, validators, repositories, migrations, and tests for actual
-   behavior.
-4. `docs/FRONTEND-INTEGRATION.md` and Postman collections for consumer
-   integration.
-5. `STATUS.md` for current verification evidence and blockers.
+| Concern | Authority |
+| --- | --- |
+| Agent workflow / permissions | [AGENTS](AGENTS.md) |
+| Current evidence, blockers, handover | [STATUS](STATUS.md) |
+| Accepted decisions and supersession | [Decision log](docs/DECISION-LOG.md) |
+| Architecture / local workflow | [Architecture](docs/ARCHITECTURE.md), [Development](docs/DEVELOPMENT.md) |
+| Identity uniqueness and legacy review | [Card email identity](docs/CARD-EMAIL-IDENTITY.md) |
+| Confirmed recovery / email access | [Starter recovery](docs/STARTER-RECOVERY.md), [Starter email](docs/STARTER-EMAIL.md) |
+| Payment / refund / gateway | [Duitku payments](docs/DUITKU-PAYMENTS.md) |
+| Consumer entrypoint | [Frontend integration](docs/FRONTEND-INTEGRATION.md) |
+| Security / roles / admin workflows | [SECURITY](SECURITY.md), [Roles](docs/ROLES.md), [Super Admin](docs/SUPER-ADMIN.md) |
+| Mail worker / editor | [Mail queue](docs/MAIL-QUEUE.md), [Email templates](docs/EMAIL-TEMPLATES.md) |
+| Hosting / incident recovery | [Hosting](docs/HOSTING.md), [Startup recovery](docs/STARTUP-RECOVERY.md) |
+| Generated collection and DB QA workflow | [CRUD QA](docs/CRUD-QA.md) |
+| Historical evidence only | [History](docs/history/README.md) |
 
 Node.js 22/24 LTS + Express 5 + MySQL/MariaDB is the official backend.
-PHP/Laravel and Endroid QR references are historical and superseded. phpMyAdmin
-is an optional database administration tool, not an application runtime.
+PHP/Laravel and Endroid QR are superseded; phpMyAdmin is an administration tool.
 
-## Machine-readable sources
+## Machine-readable sources and coverage
 
-- Runtime contract: `package.json`, `.env.example`, `src/config/`.
-- API composition: `src/app.ts`, `src/server.ts`, `src/modules/**/routes/`.
-- Schema: append-only `database/migrations/`; generated
-  `database/schema-reference.sql` is evidence, not migration authority.
-- Tier capabilities: `database/seeders/001_plans_and_features.sql`.
-- API requests: `collection.json`, `docs/collection.json`, and
-  `qa/postman/`.
+- Runtime support/dependencies: package.json and package-lock.json.
+- Environment schema: .env.example and src/config/ (never publish actual .env).
+- Composition/validation: src/app.ts, src/server.ts, domain routes/DTOs/services.
+- Schema: append-only database/migrations/; schema-reference is generated evidence.
+- Plan capability defaults: database/seeders/001_plans_and_features.sql.
+- Payment module: [PAYMENTS.openapi.yaml](docs/PAYMENTS.openapi.yaml).
+- Recovery module: [STARTER-RECOVERY.openapi.json](docs/STARTER-RECOVERY.openapi.json).
+- Identity module: [STARTER-EMAIL-IDENTITY.openapi.json](docs/STARTER-EMAIL-IDENTITY.openapi.json).
+- Generated API examples: collection.json, docs/collection.json; domain qa/postman/.
 
-Never treat documentation alone as proof of a live database or service. Runtime
-claims require successful preflight, health, and integration evidence.
+Module OpenAPI files do not describe the entire application. Do not regenerate
+collections/schema in a docs-only task. State backend commit and frontend consumer
+version on each handover; local source is not proof of the deployed contract.
 
-## Payment provider transition
+## Payment and identity decisions
 
-ADR-008 selects Duitku POP redirect for future checkout and supersedes only the
-Midtrans provider direction in ADR-005. Checkout remains disabled unless the owner
-approves activation after backend/frontend compatibility and sandbox/UAT gates.
-ADR-009 retires all Midtrans runtime code, SDK, configuration and webhook.
-Historical financial rows and provider labels remain intact and readable; old-provider
-reconcile returns 410 PAYMENT_PROVIDER_RETIRED with no Duitku network request.
-Refund/subscription domain integrity remains; automated provider refunds are not
-implemented. See `docs/DUITKU-PAYMENTS.md` for migration 013, rollback and handover.
+ADR-008/009 replace only the old provider direction in ADR-005. Financial history
+is preserved; retired-provider reconciliation returns 410, never a new order.
+ADR-010 restricts shared-database sandbox. Activation requires separate approval;
+default disabled configuration is not a claim about current hosting settings.
+ADR-012 supersedes contact-email matching in ADR-011 with immutable identity.
+Owner-reported deployment and payment success are recorded in STATUS, not assumed
+from old local QA or docs. Never rerun cutover because an archived note says NOT live.
